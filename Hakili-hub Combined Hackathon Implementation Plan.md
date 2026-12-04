@@ -1,4 +1,4 @@
-HakiFlow — Combined Hackathon Implementation Plan 
+Hakili-hub — Combined Hackathon Implementation Plan 
 
 Dec 3, 2026 · Cyprian Kiplangat 
 
