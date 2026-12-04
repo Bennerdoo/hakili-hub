@@ -39,14 +39,14 @@ Own the **front door** and the **control tower** of Hakili-hub, end to end:
 - Drafts saved locally (IndexedDB) so a dropped network resumes safely.
 - Works on a low-end Android phone over a throttled connection.
 
-### A2. Voice pipeline (`ai/asr/`)
-- Background job: audio stored via `add_evidence()` (original kept, hashed) → Whisper large-v3/turbo → transcript.
-- Mark uncertain spans: low word confidence plus any amount, name or date token.
-- Optional: compare against a Kenyan Swahili model and record WER for both.
-- Fallback: if ASR fails or AI is off, the citizen types instead. No dead end.
+### A2. Voice pipeline (`ai/asr/` + `ai/voice/msingi.py`)
+- Background job: audio stored via `add_evidence()` (original kept, hashed) → **MsingiAI Sauti ASR** (`msingi_voice.transcribe_audio()`) → transcript.
+- Mark uncertain spans: low word confidence plus any amount, name, date, or Swahili number phrase (`laki`, `elfu`, `milioni`).
+- Optional: measure WER across Kiswahili, English, and code-switched audio.
+- Fallback: if MsingiAI is unconfigured, fails, or AI is off, the citizen types instead. No dead end.
 
-### A3. Intake AI (`ai/intake/`)
-- **Intake interviewer:** given the partial schema, asks only for missing fields, in the citizen's language.
+### A3. Intake AI (`ai/intake/` + `IntakeVoiceSuperAgent`)
+- **Intake Super Agent (`ai/super_agents/intake_agent.py`):** coordinates MsingiAI Sauti transcription + OpenAI/Gemini missing-field follow-up questions in the citizen's language.
 - **AI-written complaint detector (shown in your portal):** when a long, essay-like complaint is pasted, condense it into a short list of factual claims and show them to the citizen on a **"Confirm your key facts"** step. Any legal citations are checked with Cyprian's `validate_citations()` library function; unsupported ones are marked in that step ("we could not find this law, it will not be relied on"). The confirmed claims and flags are saved with the case.
 - Triage (categories for the officer) is **not** yours. Benard builds it inside the workbench, because the officer is the one who sees it.
 

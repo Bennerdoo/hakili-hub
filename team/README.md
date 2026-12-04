@@ -27,7 +27,9 @@ Everyone builds on top of this. Nobody else edits `backend/app/core/`. Changes g
 - **Auth and permissions:** roles, case-level access, and the global `AI_ENABLED` switch.
 - **Evidence vault:** MinIO storage with a SHA-256 hash on upload, plus a hash-chained audit log.
 - **Core service functions:** `create_case()`, `transition()`, `add_evidence()`, `record_event()`, `create_suggestion()`, `audit()`.
-- **AI gateway:** provider-agnostic, with PII redaction before any external call.
+- **AI gateway:** provider-agnostic (`OpenAI` + `Google Gemini` with automatic failover), with PII redaction before any external call.
+- **Voice adapter:** MsingiAI Sauti ASR & TTS (`ai/voice/msingi.py`) for Kiswahili/English audio.
+- **Bounded Super Agents (`ai/super_agents/`):** multi-step orchestrators per portal (proposal-only, never mutate case status).
 - **Mock adapters (each returns `simulated: true`):** LSK lookup, SMS/USSD/WhatsApp, ADT submission, eCitizen.
 - **App shell:** React + TS + Tailwind + shadcn/ui PWA, EN/SW i18n, design tokens, "Simulated" badge, "AI off" banner.
 - **Stage-snapshot seed:** the hero case (Amina) seeded at every stage of the journey.
@@ -47,6 +49,7 @@ frontend/src/portals/mwananchi/   -> Moses
 frontend/src/portals/oversight/   -> Moses
 frontend/src/portals/advocate/    -> Cyprian
 frontend/src/widgets/legal/       -> Cyprian   (mounted inside the workbench)
+ai/gateway.py  ai/voice/msingi.py  ai/super_agents/  -> Shared AI core (Benard)
 ai/intake/  ai/asr/               -> Moses
 ai/evidence/  ai/triage/  ai/workbench_drafting/  -> Benard
 ai/legal/  ai/drafting/           -> Cyprian

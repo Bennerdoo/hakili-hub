@@ -45,8 +45,8 @@ Judging rubric, team size (form says 4 and 5; confirm 3 is OK), eligibility, sub
 - Chunk by section with metadata: `act`, `section`, `title`, `effective_date`, `version`, `source_url`.
 - Have a legal mentor check the statutory references if possible.
 
-### A2. Hybrid retrieval (`ai/legal/`)
-- BM25 (catches "section 53") + multilingual embeddings (BGE-M3) in pgvector + a reranker.
+### A2. Hybrid retrieval & Super Agent (`ai/legal/` + `LegalAdvocateSuperAgent`)
+- BM25 (catches "section 53") + embeddings (`gateway.embed()` via OpenAI/local fallback) + a reranker, synthesized through OpenAI / Gemini (`gateway.complete()`) and `ai/super_agents/legal_agent.py`.
 - `ask(question, case_context) -> {answer, citations[{act, section, quote}], abstained}`.
 
 ### A3. Citation validator (never cut)

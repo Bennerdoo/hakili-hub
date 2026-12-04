@@ -59,8 +59,10 @@ audit(actor, action, entity, payload) -> AuditEvent
 verify_audit_chain() -> {ok, first_broken_id}
 ```
 
-### A6. AI gateway + mock adapters
-- `ai/gateway.py`: `complete(prompt, schema)`, `embed(texts)`, with a PII redactor applied first. Swappable provider (API / local).
+### A6. AI gateway, MsingiAI voice client, Super Agents & mock adapters
+- `ai/gateway.py`: `complete(prompt, ...)`, `embed(texts)` wired to **OpenAI** + **Google Gemini** with automatic failover, mandatory PII redaction, and `AI_ENABLED=false` fallback.
+- `ai/voice/msingi.py`: **MsingiAI Sauti** ASR & TTS adapter (`transcribe_audio`, `synthesize_speech`) ready for Moses's voice intake.
+- `ai/super_agents/`: bounded multi-step Super Agents (`CaseIntelligenceSuperAgent` in Workbench via `POST /api/workbench/cases/{id}/super-agent/run`, plus `IntakeVoiceSuperAgent` and `LegalAdvocateSuperAgent` contracts). Proposal-only; never change case status.
 - Adapters behind interfaces, each returning `simulated: true`: `LSKAdapter`, `NotifyAdapter` (SMS/USSD/WhatsApp), `ADTAdapter`, `IdentityAdapter`.
 
 ### A7. App shell + UI kit
