@@ -1,0 +1,118 @@
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.auth import (
+    Actor,
+    create_access_token,
+    get_current_user,
+    require_roles,
+    verify_password,
+)
+from app.core.config import settings
+from app.core.db import get_db
+from app.core.models import User
+from app.core.services import is_ai_enabled, set_ai_enabled, verify_audit_chain
+
+
+router = APIRouter(prefix="/api", tags=["core"])
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+class DemoSwitchRequest(BaseModel):
+    username: str
+
+
+class AiToggleRequest(BaseModel):
+    enabled: bool
+
+
+def _user_out(user: User) -> dict:
+    return {
+        "id": user.id,
+        "username": user.username,
+        "full_name": user.full_name,
+        "email": user.email,
+        "role": user.role,
+        "firm_affiliation": user.firm_affiliation,
+        "lsk_admission_no": user.lsk_admission_no,
+    }
+
+
+@router.post("/auth/login")
+def login(body: LoginRequest, db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.username == body.username))
+    if user is None or not verify_password(body.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid username or password.")
+    token = create_access_token(user)
+    return {"access_token": token, "token_type": "bearer", "user": _user_out(user)}
+
+
+@router.post("/auth/demo-switch")
+def demo_switch(body: DemoSwitchRequest, db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.username == body.username))
+    if user is None:
+        raise HTTPException(status_code=404, detail="Demo user not found.")
+    token = create_access_token(user)
+    return {"access_token": token, "token_type": "bearer", "user": _user_out(user)}
+
+
+@router.get("/auth/demo-users")
+def list_demo_users(db: Session = Depends(get_db)):
+    users = db.scalars(select(User).order_by(User.role.asc(), User.username.asc())).all()
+    return [_user_out(u) for u in users]
+
+
+@router.get("/auth/me")
+def me(user: User = Depends(get_current_user)):
+    return _user_out(user)
+
+
+@router.get("/config")
+def get_config(db: Session = Depends(get_db)):
+    return {
+        "app_name": "Hakili-hub",
+        "ai_enabled": is_ai_enabled(db),
+        "llm_provider": settings.llm_provider,
+        "llm_primary_provider": settings.llm_primary_provider,
+        "openai_configured": bool(settings.openai_api_key.strip()),
+        "gemini_configured": bool(settings.gemini_api_key.strip()),
+        "msingi_configured": bool(settings.msingi_api_key.strip()),
+        "voice_provider": "msingiai-sauti",
+        "super_agents_enabled": True,
+        "prototype_notice": "Independent prototype — synthetic data only.",
+    }
+
+
+@router.post("/admin/ai-toggle")
+def toggle_ai(
+    body: AiToggleRequest,
+    user: User = Depends(require_roles("admin", "registry", "counsel", "leadership")),
+    db: Session = Depends(get_db),
+):
+    enabled = set_ai_enabled(db, body.enabled, Actor(id=user.id, role=user.role, username=user.username))
+    db.commit()
+    return {"ai_enabled": enabled}
+
+
+@router.post("/admin/reset-seed")
+def reset_seed_endpoint(
+    user: User = Depends(require_roles("admin", "registry", "counsel", "leadership")),
+):
+    from app.core.seed import reset_and_seed
+
+    summary = reset_and_seed()
+    return {"status": "reset_complete", **summary}
+
+
+@router.get("/audit/verify")
+def verify_audit(
+    user: User = Depends(require_roles("admin", "auditor", "leadership", "counsel", "registry")),
+    db: Session = Depends(get_db),
+):
+    return verify_audit_chain(db)
