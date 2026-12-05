@@ -9,9 +9,16 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 class Settings(BaseSettings):
     app_name: str = "Hakili-hub"
     app_env: str = "development"
-    database_url: str = f"sqlite:///{(BACKEND_DIR / 'hakili_hub.db').as_posix()}"
-    storage_backend: str = "local"
+    mongodb_uri: str = ""  # Empty -> uses local in-memory mongomock automatically
+    mongodb_db_name: str = "hakili_hub"
+    storage_backend: str = "gridfs"  # gridfs | local | minio
     storage_local_dir: str = (BACKEND_DIR / "storage").as_posix()
+    cors_origins: str = (
+        "http://localhost:5173,http://127.0.0.1:5173,"
+        "http://localhost:5174,http://127.0.0.1:5174,"
+        "http://localhost:5175,http://127.0.0.1:5175,"
+        "http://localhost:5176,http://127.0.0.1:5176"
+    )
     minio_endpoint: str = "localhost:9000"
     minio_access_key: str = "minioadmin"
     minio_secret_key: str = "minioadmin"

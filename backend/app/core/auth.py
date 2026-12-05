@@ -7,12 +7,11 @@ from datetime import datetime, timedelta, timezone
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from pymongo.database import Database
 
 from app.core.config import settings
 from app.core.db import get_db
-from app.core.models import Case, Communication, User
+from app.core.models import UserAccount
 
 
 ALL_ROLES = {
@@ -54,7 +53,7 @@ def verify_password(password: str, stored_hash: str) -> bool:
     return hmac.compare_digest(dk.hex(), expected_hex)
 
 
-def create_access_token(user: User) -> str:
+def create_access_token(user: UserAccount) -> str:
     now = datetime.now(timezone.utc)
     payload = {
         "sub": user.id,
@@ -68,8 +67,8 @@ def create_access_token(user: User) -> str:
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-    db: Session = Depends(get_db),
-) -> User:
+    db: Database = Depends(get_db),
+) -> UserAccount:
     if credentials is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required.")
     token = credentials.credentials
@@ -79,16 +78,16 @@ def get_current_user(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=f"Invalid token: {exc}") from exc
 
     user_id = payload.get("sub")
-    user = db.get(User, user_id)
-    if user is None or not user.is_active:
+    doc = db["users"].find_one({"id": user_id})
+    if doc is None or not doc.get("is_active", True):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found or inactive.")
-    return user
+    return UserAccount.from_doc(doc)
 
 
 def require_roles(*roles: str):
     allowed = set(roles)
 
-    def _dependency(user: User = Depends(get_current_user)) -> User:
+    def _dependency(user: UserAccount = Depends(get_current_user)) -> UserAccount:
         if user.role not in allowed:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -99,7 +98,7 @@ def require_roles(*roles: str):
     return _dependency
 
 
-def assert_case_access(user: User, case: Case, db: Session, write: bool = False) -> None:
+def assert_case_access(user: UserAccount, case: dict, db: Database, write: bool = False) -> None:
     """Enforce case-level access control across all roles."""
     if user.role == "admin":
         return
@@ -110,23 +109,23 @@ def assert_case_access(user: User, case: Case, db: Session, write: bool = False)
     if user.role == "registry":
         return
     if user.role in {"counsel", "ihadr_officer", "prosecutor"}:
-        if case.owner_id != user.id:
+        if case.get("owner_id") != user.id:
             raise HTTPException(
                 status_code=403,
                 detail="Cross-case read blocked: this case is not assigned to you.",
             )
         return
     if user.role == "complainant":
-        if case.created_by_id != user.id:
+        if case.get("created_by_id") != user.id:
             raise HTTPException(status_code=403, detail="Complainants may only access their own cases.")
         return
     if user.role == "advocate":
-        approved_notice = db.scalar(
-            select(Communication).where(
-                Communication.case_id == case.id,
-                Communication.recipient_user_id == user.id,
-                Communication.status.in_(["approved", "sent"]),
-            )
+        approved_notice = db["communications"].find_one(
+            {
+                "case_id": case["id"],
+                "recipient_user_id": user.id,
+                "status": {"$in": ["approved", "sent"]},
+            }
         )
         if approved_notice is None:
             raise HTTPException(

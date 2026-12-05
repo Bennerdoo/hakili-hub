@@ -1,7 +1,7 @@
+import os
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from pymongo.database import Database
 
 from app.core.auth import (
     Actor,
@@ -11,8 +11,8 @@ from app.core.auth import (
     verify_password,
 )
 from app.core.config import settings
-from app.core.db import get_db
-from app.core.models import User
+from app.core.db import get_db, get_mongo_mode
+from app.core.models import UserAccount
 from app.core.services import is_ai_enabled, set_ai_enabled, verify_audit_chain
 
 
@@ -32,7 +32,7 @@ class AiToggleRequest(BaseModel):
     enabled: bool
 
 
-def _user_out(user: User) -> dict:
+def _user_out(user: UserAccount) -> dict:
     return {
         "id": user.id,
         "username": user.username,
@@ -45,38 +45,43 @@ def _user_out(user: User) -> dict:
 
 
 @router.post("/auth/login")
-def login(body: LoginRequest, db: Session = Depends(get_db)):
-    user = db.scalar(select(User).where(User.username == body.username))
-    if user is None or not verify_password(body.password, user.password_hash):
+def login(body: LoginRequest, db: Database = Depends(get_db)):
+    doc = db["users"].find_one({"username": body.username})
+    if doc is None or not verify_password(body.password, doc["password_hash"]):
         raise HTTPException(status_code=401, detail="Invalid username or password.")
+    user = UserAccount.from_doc(doc)
     token = create_access_token(user)
     return {"access_token": token, "token_type": "bearer", "user": _user_out(user)}
 
 
 @router.post("/auth/demo-switch")
-def demo_switch(body: DemoSwitchRequest, db: Session = Depends(get_db)):
-    user = db.scalar(select(User).where(User.username == body.username))
-    if user is None:
+def demo_switch(body: DemoSwitchRequest, db: Database = Depends(get_db)):
+    doc = db["users"].find_one({"username": body.username})
+    if doc is None:
         raise HTTPException(status_code=404, detail="Demo user not found.")
+    user = UserAccount.from_doc(doc)
     token = create_access_token(user)
     return {"access_token": token, "token_type": "bearer", "user": _user_out(user)}
 
 
 @router.get("/auth/demo-users")
-def list_demo_users(db: Session = Depends(get_db)):
-    users = db.scalars(select(User).order_by(User.role.asc(), User.username.asc())).all()
-    return [_user_out(u) for u in users]
+def list_demo_users(db: Database = Depends(get_db)):
+    docs = list(db["users"].find().sort([("role", 1), ("username", 1)]))
+    return [_user_out(UserAccount.from_doc(d)) for d in docs]
 
 
 @router.get("/auth/me")
-def me(user: User = Depends(get_current_user)):
+def me(user: UserAccount = Depends(get_current_user)):
     return _user_out(user)
 
 
 @router.get("/config")
-def get_config(db: Session = Depends(get_db)):
+def get_config(db: Database = Depends(get_db)):
     return {
         "app_name": "Hakili-hub",
+        "database": "mongodb_atlas",
+        "mongodb_mode": get_mongo_mode(),
+        "storage_backend": os.getenv("STORAGE_BACKEND") or settings.storage_backend,
         "ai_enabled": is_ai_enabled(db),
         "llm_provider": settings.llm_provider,
         "llm_primary_provider": settings.llm_primary_provider,
@@ -92,17 +97,16 @@ def get_config(db: Session = Depends(get_db)):
 @router.post("/admin/ai-toggle")
 def toggle_ai(
     body: AiToggleRequest,
-    user: User = Depends(require_roles("admin", "registry", "counsel", "leadership")),
-    db: Session = Depends(get_db),
+    user: UserAccount = Depends(require_roles("admin", "registry", "counsel", "leadership")),
+    db: Database = Depends(get_db),
 ):
     enabled = set_ai_enabled(db, body.enabled, Actor(id=user.id, role=user.role, username=user.username))
-    db.commit()
     return {"ai_enabled": enabled}
 
 
 @router.post("/admin/reset-seed")
 def reset_seed_endpoint(
-    user: User = Depends(require_roles("admin", "registry", "counsel", "leadership")),
+    user: UserAccount = Depends(require_roles("admin", "registry", "counsel", "leadership")),
 ):
     from app.core.seed import reset_and_seed
 
@@ -112,7 +116,28 @@ def reset_seed_endpoint(
 
 @router.get("/audit/verify")
 def verify_audit(
-    user: User = Depends(require_roles("admin", "auditor", "leadership", "counsel", "registry")),
-    db: Session = Depends(get_db),
+    user: UserAccount = Depends(require_roles("admin", "auditor", "leadership", "counsel", "registry")),
+    db: Database = Depends(get_db),
 ):
     return verify_audit_chain(db)
+
+
+@router.get("/jobs/{job_id}")
+def get_job_status(
+    job_id: str,
+    user: UserAccount = Depends(require_roles("admin", "registry", "counsel", "ihadr_officer", "prosecutor", "complainant")),
+    db: Database = Depends(get_db),
+):
+    job = db["jobs"].find_one({"id": job_id})
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found.")
+    return {
+        "id": job["id"],
+        "kind": job["kind"],
+        "case_id": job.get("case_id"),
+        "status": job["status"],
+        "result": job.get("result"),
+        "error": job.get("error"),
+        "created_at": job["created_at"].isoformat(),
+        "updated_at": job["updated_at"].isoformat(),
+    }

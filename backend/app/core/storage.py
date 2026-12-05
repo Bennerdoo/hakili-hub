@@ -1,10 +1,12 @@
 import hashlib
 import io
+import os
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
 from app.core.config import settings
+from app.core.db import get_database, get_mongo_mode
 
 
 @dataclass(frozen=True)
@@ -81,19 +83,77 @@ class MinIOStorageBackend(StorageBackend):
             resp.release_conn()
 
 
+class GridFSStorageBackend(StorageBackend):
+    """
+    Stores evidence files inside MongoDB Atlas GridFS (when connected to Atlas/mongod)
+    or in the `evidence_blobs` collection (when running in offline mongomock mode).
+    """
+
+    def put_bytes(self, prefix: str, filename: str, data: bytes, content_type: str) -> StoredObject:
+        digest = hashlib.sha256(data).hexdigest()
+        safe_name = Path(filename).name.replace(" ", "_")
+        key = f"{prefix}/{uuid.uuid4().hex}_{safe_name}"
+        db = get_database()
+        if get_mongo_mode() != "mongomock_local":
+            import gridfs
+
+            fs = gridfs.GridFS(db)
+            fs.put(
+                data,
+                _id=key,
+                filename=safe_name,
+                content_type=content_type or "application/octet-stream",
+                sha256=digest,
+            )
+        else:
+            db["evidence_blobs"].insert_one(
+                {
+                    "_id": key,
+                    "key": key,
+                    "filename": safe_name,
+                    "content_type": content_type or "application/octet-stream",
+                    "data": bytes(data),
+                    "sha256": digest,
+                    "size_bytes": len(data),
+                }
+            )
+        return StoredObject(storage_key=key, sha256=digest, size_bytes=len(data))
+
+    def get_bytes(self, storage_key: str) -> bytes:
+        db = get_database()
+        if get_mongo_mode() != "mongomock_local":
+            import gridfs
+
+            fs = gridfs.GridFS(db)
+            if not fs.exists({"_id": storage_key}):
+                raise FileNotFoundError(f"GridFS evidence object not found: {storage_key}")
+            return fs.get(storage_key).read()
+
+        doc = db["evidence_blobs"].find_one({"_id": storage_key})
+        if doc is None:
+            raise FileNotFoundError(f"Evidence blob not found: {storage_key}")
+        return bytes(doc["data"])
+
+
 _storage_instance: StorageBackend | None = None
+_storage_backend_name: str | None = None
 
 
 def get_storage() -> StorageBackend:
-    global _storage_instance
-    if _storage_instance is None:
-        if settings.storage_backend.lower() == "minio":
+    global _storage_instance, _storage_backend_name
+    backend = (os.getenv("STORAGE_BACKEND") or settings.storage_backend or "gridfs").strip().lower()
+    if _storage_instance is None or _storage_backend_name != backend:
+        if backend == "minio":
             _storage_instance = MinIOStorageBackend()
-        else:
+        elif backend == "local":
             _storage_instance = LocalFSStorageBackend(settings.storage_local_dir)
+        else:
+            _storage_instance = GridFSStorageBackend()
+        _storage_backend_name = backend
     return _storage_instance
 
 
 def reset_storage_cache() -> None:
-    global _storage_instance
+    global _storage_instance, _storage_backend_name
     _storage_instance = None
+    _storage_backend_name = None
