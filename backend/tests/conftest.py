@@ -10,19 +10,22 @@ for p in (str(BACKEND_DIR), str(ROOT_DIR)):
         sys.path.insert(0, p)
 
 TEST_TMP = Path(tempfile.mkdtemp(prefix="hakili_test_"))
-os.environ["DATABASE_URL"] = f"sqlite:///{(TEST_TMP / 'test_hakili.db').as_posix()}"
-os.environ["STORAGE_BACKEND"] = "local"
-os.environ["STORAGE_LOCAL_DIR"] = (TEST_TMP / "storage").as_posix()
+# Force isolated in-memory mongomock + GridFS-blob storage for offline deterministic tests
+os.environ["MONGODB_URI"] = ""
+os.environ["MONGODB_DB_NAME"] = "hakili_hub_test"
+os.environ["STORAGE_BACKEND"] = "gridfs"
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.db import reset_client
 from app.core.seed import reset_and_seed
 from app.main import app
 
 
 @pytest.fixture(scope="function")
 def seeded_client():
+    reset_client()
     reset_and_seed()
     with TestClient(app) as client:
         yield client

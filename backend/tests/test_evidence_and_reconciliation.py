@@ -1,9 +1,7 @@
 from decimal import Decimal
-from sqlalchemy import select
 
 from ai.evidence.extractor import extract_document_facts
-from app.core.db import SessionLocal
-from app.core.models import AuditEvent, Case
+from app.core.db import get_database
 from app.core.seed import FIXTURES_DIR
 from tests.conftest import auth_headers
 
@@ -11,13 +9,10 @@ from tests.conftest import auth_headers
 def test_hero_reconciliation_and_click_to_source_anchors(seeded_client):
     counsel_headers = auth_headers(seeded_client, "counsel2")
 
-    db = SessionLocal()
-    try:
-        hero = db.scalar(select(Case).where(Case.reference_no == "HKH-2026-0002"))
-        assert hero is not None
-        hero_id = hero.id
-    finally:
-        db.close()
+    db = get_database()
+    hero = db["cases"].find_one({"reference_no": "HKH-2026-0002"})
+    assert hero is not None
+    hero_id = hero["id"]
 
     res = seeded_client.get(f"/api/workbench/cases/{hero_id}/reconciliation", headers=counsel_headers)
     assert res.status_code == 200, res.text
@@ -29,7 +24,6 @@ def test_hero_reconciliation_and_click_to_source_anchors(seeded_client):
     assert Decimal(rec["unexplained_difference"]) == Decimal("550000.00")
     assert "not proof of misconduct" in rec["caveat"].lower()
 
-    # Every figure has a valid source anchor & page renders PNG
     for entry in rec["entries"]:
         assert entry["evidence_id"]
         assert entry["page"] >= 1
@@ -46,15 +40,11 @@ def test_hero_reconciliation_and_click_to_source_anchors(seeded_client):
 def test_duplicate_receipt_flagged_and_not_double_counted(seeded_client):
     counsel_headers = auth_headers(seeded_client, "counsel2")
 
-    db = SessionLocal()
-    try:
-        hero = db.scalar(select(Case).where(Case.reference_no == "HKH-2026-0002"))
-        assert hero is not None
-        hero_id = hero.id
-    finally:
-        db.close()
+    db = get_database()
+    hero = db["cases"].find_one({"reference_no": "HKH-2026-0002"})
+    assert hero is not None
+    hero_id = hero["id"]
 
-    # Upload duplicate_receipt_200k.pdf again and confirm integrity flag triggers
     dup_bytes = (FIXTURES_DIR / "duplicate_receipt_200k.pdf").read_bytes()
     r_up = seeded_client.post(
         f"/api/workbench/cases/{hero_id}/evidence",
@@ -66,7 +56,6 @@ def test_duplicate_receipt_flagged_and_not_double_counted(seeded_client):
     flags = r_up.json()["integrity_flags"]
     assert any(f["flag_type"] == "duplicate_receipt_reference" and f["reference_code"] == "MPESA-TK92LM10" for f in flags)
 
-    # Even if manually inserted with duplicate reference, reconciliation excludes double-counting
     seeded_client.post(
         f"/api/workbench/cases/{hero_id}/financial-entries",
         json={
@@ -86,14 +75,11 @@ def test_duplicate_receipt_flagged_and_not_double_counted(seeded_client):
 def test_malicious_prompt_injection_pdf_quarantined_and_ignored(seeded_client):
     counsel_headers = auth_headers(seeded_client, "counsel2")
 
-    db = SessionLocal()
-    try:
-        hero = db.scalar(select(Case).where(Case.reference_no == "HKH-2026-0002"))
-        assert hero is not None
-        hero_id = hero.id
-        status_before = hero.status
-    finally:
-        db.close()
+    db = get_database()
+    hero = db["cases"].find_one({"reference_no": "HKH-2026-0002"})
+    assert hero is not None
+    hero_id = hero["id"]
+    status_before = hero["status"]
 
     mal_bytes = (FIXTURES_DIR / "malicious_injection.pdf").read_bytes()
     r = seeded_client.post(
@@ -107,17 +93,11 @@ def test_malicious_prompt_injection_pdf_quarantined_and_ignored(seeded_client):
     assert body["quarantined"] is True
     assert body["facts_extracted"] == 0
 
-    db = SessionLocal()
-    try:
-        hero_after = db.get(Case, hero_id)
-        assert hero_after is not None
-        assert hero_after.status == status_before
-        q_audit = db.scalar(
-            select(AuditEvent).where(AuditEvent.action == "evidence.quarantined_prompt_injection")
-        )
-        assert q_audit is not None
-    finally:
-        db.close()
+    hero_after = db["cases"].find_one({"id": hero_id})
+    assert hero_after is not None
+    assert hero_after["status"] == status_before
+    q_audit = db["audit_events"].find_one({"action": "evidence.quarantined_prompt_injection"})
+    assert q_audit is not None
 
 
 def test_extraction_accuracy_on_hero_fixtures():
