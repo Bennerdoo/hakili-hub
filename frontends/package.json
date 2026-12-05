@@ -1,0 +1,23 @@
+{
+  "name": "hakili-hub-frontends",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "legal-widgets",
+    "workbench",
+    "mwananchi",
+    "oversight",
+    "advocate"
+  ],
+  "scripts": {
+    "dev:workbench": "npm --workspace=workbench run dev",
+    "dev:mwananchi": "npm --workspace=mwananchi run dev",
+    "dev:oversight": "npm --workspace=oversight run dev",
+    "dev:advocate": "npm --workspace=advocate run dev",
+    "build:workbench": "npm --workspace=workbench run build",
+    "build:mwananchi": "npm --workspace=mwananchi run build",
+    "build:oversight": "npm --workspace=oversight run build",
+    "build:advocate": "npm --workspace=advocate run build",
+    "build:all": "npm run build:workbench && npm run build:mwananchi && npm run build:oversight && npm run build:advocate"
+  }
+}
