@@ -17,6 +17,7 @@ interface AuthCtx {
   aiEnabled: boolean;
   loading: boolean;
   switchUser: (username: string) => Promise<void>;
+  loginWithPassword: (username: string, password: string) => Promise<void>;
   toggleAi: (enabled: boolean) => Promise<void>;
   resetSeed: () => Promise<void>;
   refreshConfig: () => Promise<void>;
@@ -28,6 +29,7 @@ const Context = createContext<AuthCtx>({
   aiEnabled: true,
   loading: true,
   switchUser: async () => undefined,
+  loginWithPassword: async () => undefined,
   toggleAi: async () => undefined,
   resetSeed: async () => undefined,
   refreshConfig: async () => undefined,
@@ -58,6 +60,15 @@ export function AuthProvider({
     const res = await apiFetch<{ access_token: string; user: DemoUser }>("/api/auth/demo-switch", {
       method: "POST",
       body: JSON.stringify({ username }),
+    });
+    setAuthToken(res.access_token);
+    setUser(res.user);
+  };
+
+  const loginWithPassword = async (username: string, password: string) => {
+    const res = await apiFetch<{ access_token: string; user: DemoUser }>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ username, password }),
     });
     setAuthToken(res.access_token);
     setUser(res.user);
@@ -111,7 +122,17 @@ export function AuthProvider({
 
   return (
     <Context.Provider
-      value={{ user, demoUsers, aiEnabled, loading, switchUser, toggleAi, resetSeed, refreshConfig }}
+      value={{
+        user,
+        demoUsers,
+        aiEnabled,
+        loading,
+        switchUser,
+        loginWithPassword,
+        toggleAi,
+        resetSeed,
+        refreshConfig,
+      }}
     >
       {children}
     </Context.Provider>

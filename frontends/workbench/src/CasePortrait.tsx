@@ -182,6 +182,12 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
   const [summaryDraft, setSummaryDraft] = useState("");
   const [s106bDraft, setS106bDraft] = useState("");
 
+  const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
+  const [settleTotal, setSettleTotal] = useState("400000.00");
+  const [settleTerms, setSettleTerms] = useState("KES 400,000 payable in equal monthly instalments.");
+  const [settleNonFin, setSettleNonFin] = useState("Advocate to deliver certified copy of client file.");
+  const [settleCount, setSettleCount] = useState(4);
+
   const load = async () => {
     setError(null);
     try {
@@ -482,6 +488,92 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
     }
   };
 
+  const handleCorrectStatus = async () => {
+    const target = window.prompt("Enter corrected status (e.g. UNDER_PRELIMINARY_INQUIRY):", c.status);
+    if (!target) return;
+    const reason = window.prompt("Mandatory reason for correcting status set in error:");
+    if (!reason) return;
+    setError(null);
+    setNotice(null);
+    try {
+      await apiFetch(`/api/workbench/cases/${c.id}/correct-status`, {
+        method: "POST",
+        body: JSON.stringify({ to_status: target.trim(), reason }),
+      });
+      setNotice(`Status corrected to ${target.trim()} (logged & neutral notification sent).`);
+      await load();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const handleDownloadEvidence = async (evidenceId: string, filename: string) => {
+    try {
+      const url = await fetchAuthorizedBlobUrl(`/api/workbench/evidence/${evidenceId}/download`);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const handleLoadAudio = async (evidenceId: string) => {
+    try {
+      const url = await fetchAuthorizedBlobUrl(`/api/workbench/evidence/${evidenceId}/download`);
+      setAudioUrls((prev) => ({ ...prev, [evidenceId]: url }));
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const handlePublishQuestions = async () => {
+    setError(null);
+    setNotice(null);
+    try {
+      await apiFetch(`/api/workbench/cases/${c.id}/reconciliation/publish-questions`, { method: "POST" });
+      setNotice("Suggested advocate questions saved as a proposal for the Letter Panel.");
+      await load();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const handleCreateSettlement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setNotice(null);
+    const n = Math.max(1, Number(settleCount) || 1);
+    const totalNum = Number(settleTotal) || 0;
+    const perInst = (totalNum / n).toFixed(2);
+    const obligations = Array.from({ length: n }, (_, i) => {
+      const due = new Date(Date.now() + (i + 1) * 30 * 86400 * 1000).toISOString();
+      return {
+        sequence_no: i + 1,
+        amount_due: perInst,
+        description: `Instalment ${i + 1} of ${n}`,
+        due_at: due,
+      };
+    });
+    try {
+      await apiFetch(`/api/workbench/cases/${c.id}/settlement`, {
+        method: "POST",
+        body: JSON.stringify({
+          total_agreed: totalNum.toFixed(2),
+          terms_summary: settleTerms,
+          non_financial_terms: settleNonFin || null,
+          obligations,
+        }),
+      });
+      setNotice("IHADR settlement terms and instalment schedule recorded.");
+      await load();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
   const tabs: { key: TabKey; label: string }[] = [
     { key: "overview", label: "Case Portrait & Timeline" },
     { key: "evidence", label: "Evidence & Extraction" },
@@ -583,6 +675,14 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
             className="rounded border border-line bg-white px-3 py-1 font-medium text-ink hover:bg-gray-50 disabled:opacity-40"
           >
             Apply Transition
+          </button>
+          <button
+            type="button"
+            onClick={handleCorrectStatus}
+            className="rounded border border-amber-700 bg-amber-50 px-2.5 py-1 font-medium text-amber-900 hover:bg-amber-100"
+            title="Correct a status that was set in error (audited with mandatory reason)"
+          >
+            Correct Error
           </button>
         </form>
       </div>
@@ -837,7 +937,30 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
                         <span className="text-muted">{ev.page_count} page(s)</span>
                       )}
                     </div>
-                    <div className="mt-0.5 font-mono text-[11px] text-muted">SHA-256: {ev.sha256}</div>
+                    <div className="mt-0.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-muted">
+                      <span>SHA-256: {ev.sha256}</span>
+                      <span className="space-x-2 font-sans">
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadEvidence(ev.id, ev.filename)}
+                          className="text-navy underline"
+                        >
+                          Download Original
+                        </button>
+                        {ev.mime_type.startsWith("audio/") && !audioUrls[ev.id] && (
+                          <button
+                            type="button"
+                            onClick={() => handleLoadAudio(ev.id)}
+                            className="text-navy underline"
+                          >
+                            Play Audio
+                          </button>
+                        )}
+                      </span>
+                    </div>
+                    {audioUrls[ev.id] && (
+                      <audio controls src={audioUrls[ev.id]} className="mt-1.5 h-8 w-full" />
+                    )}
                     {ev.quarantine_reason && (
                       <div className="mt-1 rounded border border-red-400 bg-red-50 p-1.5 text-red-900">
                         {ev.quarantine_reason}
@@ -1049,7 +1172,16 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
 
             {data.reconciliation.suggested_questions.length > 0 && (
               <section className="rounded border border-line bg-white p-4 text-xs">
-                <h3 className="font-bold text-ink">Suggested Questions for Advocate</h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-bold text-ink">Suggested Questions for Advocate</h3>
+                  <button
+                    type="button"
+                    onClick={handlePublishQuestions}
+                    className="rounded border border-line bg-white px-2.5 py-1 font-medium text-navy hover:bg-gray-50"
+                  >
+                    Send Questions to Letter Panel
+                  </button>
+                </div>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-ink">
                   {data.reconciliation.suggested_questions.map((q, i) => (
                     <li key={i}>{q}</li>
@@ -1152,7 +1284,52 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
                 </table>
               </div>
             ) : (
-              <p className="mt-2 text-muted">No IHADR settlement recorded for this case yet.</p>
+              <form onSubmit={handleCreateSettlement} className="mt-3 space-y-2.5">
+                <p className="text-muted">No IHADR settlement recorded yet. Record agreed settlement terms:</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <div>
+                    <label className="block font-medium text-muted">Total Agreed (KES)</label>
+                    <input
+                      value={settleTotal}
+                      onChange={(e) => setSettleTotal(e.target.value)}
+                      className="mt-0.5 w-full rounded border border-line px-2 py-1"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-medium text-muted">Instalments</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={24}
+                      value={settleCount}
+                      onChange={(e) => setSettleCount(Number(e.target.value))}
+                      className="mt-0.5 w-full rounded border border-line px-2 py-1"
+                      required
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block font-medium text-muted">Financial Terms Summary</label>
+                  <input
+                    value={settleTerms}
+                    onChange={(e) => setSettleTerms(e.target.value)}
+                    className="mt-0.5 w-full rounded border border-line px-2 py-1"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-muted">Non-Financial Obligations</label>
+                  <input
+                    value={settleNonFin}
+                    onChange={(e) => setSettleNonFin(e.target.value)}
+                    className="mt-0.5 w-full rounded border border-line px-2 py-1"
+                  />
+                </div>
+                <button type="submit" className="rounded border border-navy bg-navy px-3 py-1.5 font-medium text-white">
+                  Record IHADR Settlement
+                </button>
+              </form>
             )}
           </section>
 
