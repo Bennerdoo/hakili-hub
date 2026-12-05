@@ -1,25 +1,20 @@
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from pymongo.database import Database
 
-from app.core.models import FinancialEntry
+from app.core.models import to_decimal
 
 
 PERMANENT_CAVEAT = "A difference is not proof of misconduct."
 
 
-def compute_reconciliation(db: Session, case_id: str) -> dict[str, Any]:
+def compute_reconciliation(db: Database, case_id: str) -> dict[str, Any]:
     """
-    Deterministic Decimal reconciliation over officer-approved FinancialEntry rows.
+    Deterministic Decimal reconciliation over officer-approved FinancialEntry documents.
     Duplicate receipt references for the same entry type are excluded from double-counting.
     """
-    entries = db.scalars(
-        select(FinancialEntry)
-        .where(FinancialEntry.case_id == case_id)
-        .order_by(FinancialEntry.created_at.asc())
-    ).all()
+    entries = list(db["financial_entries"].find({"case_id": case_id}).sort("created_at", 1))
 
     seen_refs: set[tuple[str, str]] = set()
     deduplicated_refs: list[str] = []
@@ -30,34 +25,34 @@ def compute_reconciliation(db: Session, case_id: str) -> dict[str, Any]:
     documented_fees = Decimal("0.00")
 
     for row in entries:
-        ref = (row.reference_code or "").strip().upper()
+        ref = (row.get("reference_code") or "").strip().upper()
         if ref:
-            key = (row.entry_type, ref)
+            key = (row["entry_type"], ref)
             if key in seen_refs:
                 deduplicated_refs.append(ref)
                 continue
             seen_refs.add(key)
 
-        amt = Decimal(row.amount).quantize(Decimal("0.01"))
-        if row.entry_type == "received":
+        amt = to_decimal(row.get("amount"))
+        if row["entry_type"] == "received":
             received += amt
-        elif row.entry_type == "paid_to_client":
+        elif row["entry_type"] == "paid_to_client":
             paid_to_client += amt
-        elif row.entry_type == "documented_fee":
+        elif row["entry_type"] == "documented_fee":
             documented_fees += amt
 
         accepted_items.append(
             {
-                "id": row.id,
-                "entry_type": row.entry_type,
+                "id": row["id"],
+                "entry_type": row["entry_type"],
                 "amount": f"{amt:.2f}",
-                "currency": row.currency,
-                "reference_code": row.reference_code,
-                "description": row.description,
-                "evidence_id": row.evidence_id,
-                "page": row.page,
-                "bbox": row.bbox,
-                "approved_by_id": row.approved_by_id,
+                "currency": row.get("currency", "KES"),
+                "reference_code": row.get("reference_code"),
+                "description": row["description"],
+                "evidence_id": row.get("evidence_id"),
+                "page": row.get("page", 1),
+                "bbox": row.get("bbox", [0.0, 0.0, 1.0, 0.1]),
+                "approved_by_id": row.get("approved_by_id"),
             }
         )
 
