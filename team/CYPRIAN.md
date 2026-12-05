@@ -11,8 +11,8 @@ Own the **counsel → advocate → response** loop end to end, and own the **pro
 ## You own
 | Area | Folders |
 | :--- | :--- |
-| Advocate Portal | `backend/app/portals/advocate/`, `frontend/src/portals/advocate/` |
-| Legal Assistant + Letters | `backend/app/portals/legal/`, `frontend/src/widgets/legal/`, `ai/legal/`, `ai/drafting/` |
+| Advocate Portal | `backend/app/portals/advocate/`, `frontends/advocate/` (standalone app on `:5176`) |
+| Legal Assistant + Letters | `backend/app/portals/legal/`, `frontends/legal-widgets/` (`@hakili/legal-widgets`), `ai/legal/`, `ai/drafting/` |
 | Data | `data/fixtures/`, `data/legal_corpus/`, `data/synthetic_cases/` |
 | Evaluation | `eval/` |
 | Pitch & submission | `docs/` |
@@ -56,7 +56,7 @@ Judging rubric, team size (form says 4 and 5; confirm 3 is OK), eligibility, sub
 
 ### A4. `<LegalAssistantPanel caseId/>`
 - Question box, answer with quoted passages and section chips, clear abstention state, corpus version shown.
-- Self-contained React component; Benard mounts it in the Case Portrait.
+- Self-contained React component in `frontends/legal-widgets/src/LegalAssistantPanel.tsx`; Benard mounts it in the Officer Workbench.
 
 ---
 

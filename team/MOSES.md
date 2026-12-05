@@ -10,8 +10,8 @@ Own the **front door** and the **control tower** of Hakili-hub, end to end:
 ## You own
 | Area | Folders |
 | :--- | :--- |
-| Mwananchi Portal | `backend/app/portals/mwananchi/`, `frontend/src/portals/mwananchi/` |
-| Oversight View | `backend/app/portals/oversight/`, `frontend/src/portals/oversight/` |
+| Mwananchi Portal | `backend/app/portals/mwananchi/`, `frontends/mwananchi/` (standalone app on `:5174`) |
+| Oversight View | `backend/app/portals/oversight/`, `frontends/oversight/` (standalone app on `:5175`) |
 | Intake AI | `ai/asr/`, `ai/intake/` |
 | UI consistency review | Review all portals against the shared UI kit before each checkpoint |
 

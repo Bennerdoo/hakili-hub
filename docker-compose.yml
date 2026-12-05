@@ -59,14 +59,75 @@ services:
     command: >
       sh -c "alembic upgrade head && python -m app.core.seed && uvicorn app.main:app --host 0.0.0.0 --port 8000"
 
-  frontend:
+  workbench:
     build:
       context: .
       dockerfile: infra/frontend.Dockerfile
+      args:
+        APP_DIR: workbench
+        PORT: 5173
     environment:
       VITE_API_BASE_URL: http://localhost:8000
+      VITE_WORKBENCH_URL: http://localhost:5173
+      VITE_MWANANCHI_URL: http://localhost:5174
+      VITE_OVERSIGHT_URL: http://localhost:5175
+      VITE_ADVOCATE_URL: http://localhost:5176
     ports:
       - "5173:5173"
+    depends_on:
+      - backend
+
+  mwananchi:
+    build:
+      context: .
+      dockerfile: infra/frontend.Dockerfile
+      args:
+        APP_DIR: mwananchi
+        PORT: 5174
+    environment:
+      VITE_API_BASE_URL: http://localhost:8000
+      VITE_WORKBENCH_URL: http://localhost:5173
+      VITE_MWANANCHI_URL: http://localhost:5174
+      VITE_OVERSIGHT_URL: http://localhost:5175
+      VITE_ADVOCATE_URL: http://localhost:5176
+    ports:
+      - "5174:5174"
+    depends_on:
+      - backend
+
+  oversight:
+    build:
+      context: .
+      dockerfile: infra/frontend.Dockerfile
+      args:
+        APP_DIR: oversight
+        PORT: 5175
+    environment:
+      VITE_API_BASE_URL: http://localhost:8000
+      VITE_WORKBENCH_URL: http://localhost:5173
+      VITE_MWANANCHI_URL: http://localhost:5174
+      VITE_OVERSIGHT_URL: http://localhost:5175
+      VITE_ADVOCATE_URL: http://localhost:5176
+    ports:
+      - "5175:5175"
+    depends_on:
+      - backend
+
+  advocate:
+    build:
+      context: .
+      dockerfile: infra/frontend.Dockerfile
+      args:
+        APP_DIR: advocate
+        PORT: 5176
+    environment:
+      VITE_API_BASE_URL: http://localhost:8000
+      VITE_WORKBENCH_URL: http://localhost:5173
+      VITE_MWANANCHI_URL: http://localhost:5174
+      VITE_OVERSIGHT_URL: http://localhost:5175
+      VITE_ADVOCATE_URL: http://localhost:5176
+    ports:
+      - "5176:5176"
     depends_on:
       - backend
 

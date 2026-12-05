@@ -31,7 +31,7 @@ Everyone builds on top of this. Nobody else edits `backend/app/core/`. Changes g
 - **Voice adapter:** MsingiAI Sauti ASR & TTS (`ai/voice/msingi.py`) for Kiswahili/English audio.
 - **Bounded Super Agents (`ai/super_agents/`):** multi-step orchestrators per portal (proposal-only, never mutate case status).
 - **Mock adapters (each returns `simulated: true`):** LSK lookup, SMS/USSD/WhatsApp, ADT submission, eCitizen.
-- **App shell:** React + TS + Tailwind + shadcn/ui PWA, EN/SW i18n, design tokens, "Simulated" badge, "AI off" banner.
+- **App shell (`@hakili/shared`):** Four independent Vite + React + TS + Tailwind portal apps (`workbench` on `:5173`, `mwananchi` on `:5174`, `oversight` on `:5175`, `advocate` on `:5176`) sharing a lightweight UI/API workspace (`frontends/shared/`). Each portal defaults to its own user so all four can stay logged in simultaneously without token clashes. Includes EN/SW i18n, slightly rounded institutional cards, "Simulated" badge, "AI off" banner, and prototype footer.
 - **Stage-snapshot seed:** the hero case (Amina) seeded at every stage of the journey.
 
 ## Folder ownership
@@ -43,12 +43,12 @@ backend/app/portals/mwananchi/    -> Moses
 backend/app/portals/oversight/    -> Moses
 backend/app/portals/advocate/     -> Cyprian
 backend/app/portals/legal/        -> Cyprian   (legal assistant + letters API)
-frontend/src/shell/  ui/          -> Benard    (shared shell + UI kit)
-frontend/src/portals/workbench/   -> Benard
-frontend/src/portals/mwananchi/   -> Moses
-frontend/src/portals/oversight/   -> Moses
-frontend/src/portals/advocate/    -> Cyprian
-frontend/src/widgets/legal/       -> Cyprian   (mounted inside the workbench)
+frontends/shared/                 -> Benard    (shared shell, API/auth client, UI kit)
+frontends/workbench/              -> Benard    (independent app on :5173)
+frontends/mwananchi/              -> Moses     (independent app on :5174)
+frontends/oversight/              -> Moses     (independent app on :5175)
+frontends/advocate/               -> Cyprian   (independent app on :5176)
+frontends/legal-widgets/          -> Cyprian   (workspace package mounted inside workbench)
 ai/gateway.py  ai/voice/msingi.py  ai/super_agents/  -> Shared AI core (Benard)
 ai/intake/  ai/asr/               -> Moses
 ai/evidence/  ai/triage/  ai/workbench_drafting/  -> Benard

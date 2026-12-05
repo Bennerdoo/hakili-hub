@@ -33,13 +33,19 @@ Or on Windows PowerShell from the repo root:
 .\scripts\test.ps1
 ```
 
-### 2. Frontend
+### 2. Independent Frontends (`frontends/`)
+Each portal is an independent Vite + React + TypeScript app sharing `@hakili/shared`:
+- **Officer Workbench (`:5173`):** `frontends/workbench/` (Benard)
+- **Mwananchi Portal (`:5174`):** `frontends/mwananchi/` (Moses)
+- **Oversight View (`:5175`):** `frontends/oversight/` (Moses)
+- **Advocate Portal (`:5176`):** `frontends/advocate/` (Cyprian; plus `frontends/legal-widgets/`)
+
 ```powershell
-cd frontend
+cd frontends
 npm install
-npm run dev
+npm run dev:workbench      # or run: .\scripts\dev.ps1 -AllPortals from repo root
 ```
-Open `http://localhost:5173`.
+Open `http://localhost:5173` (Workbench), `5174` (Mwananchi), `5175` (Oversight), or `5176` (Advocate). Because each portal runs on its own origin, four roles can stay signed in simultaneously in four browser tabs.
 
 Use the header **Active User** switcher to test roles:
 - `registry1` (Registry): Queue, Simulated LSK lookup, Conflict-of-Interest block (`counsel1` blocked; `counsel2` cleared).
@@ -52,7 +58,7 @@ cp .env.example .env
 docker compose up --build
 ```
 - Backend API & Swagger: `http://localhost:8000/docs`
-- Frontend: `http://localhost:5173`
+- Independent Portal Apps: Workbench `:5173`, Mwananchi `:5174`, Oversight `:5175`, Advocate `:5176`
 - MinIO Console: `http://localhost:9001` (`minioadmin` / `minioadmin`)
 
 ## Running Tests

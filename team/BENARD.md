@@ -10,8 +10,8 @@ Build the foundation everyone else stands on, and own the **Officer Workbench**,
 ## You own
 | Area | Folders |
 | :--- | :--- |
-| Shared core | `backend/app/core/`, `frontend/src/shell/`, `frontend/src/ui/` |
-| Officer Workbench | `backend/app/portals/workbench/`, `frontend/src/portals/workbench/` |
+| Shared core | `backend/app/core/`, `frontends/shared/` (`@hakili/shared`) |
+| Officer Workbench | `backend/app/portals/workbench/`, `frontends/workbench/` (standalone app on `:5173`) |
 | Evidence AI | `ai/evidence/` (OCR, extraction, integrity flags, injection guard) |
 | Triage + drafting AI for the workbench | `ai/triage/`, `ai/workbench_drafting/` (chronology + referral summary) |
 | Infrastructure | `infra/`, `docker-compose.yml`, seed scripts, CI |
@@ -65,10 +65,10 @@ verify_audit_chain() -> {ok, first_broken_id}
 - `ai/super_agents/`: bounded multi-step Super Agents (`CaseIntelligenceSuperAgent` in Workbench via `POST /api/workbench/cases/{id}/super-agent/run`, plus `IntakeVoiceSuperAgent` and `LegalAdvocateSuperAgent` contracts). Proposal-only; never change case status.
 - Adapters behind interfaces, each returning `simulated: true`: `LSKAdapter`, `NotifyAdapter` (SMS/USSD/WhatsApp), `ADTAdapter`, `IdentityAdapter`.
 
-### A7. App shell + UI kit
-- React + TS + Tailwind + shadcn/ui PWA, router with `/mwananchi`, `/workbench`, `/advocate`, `/oversight`.
-- i18n (EN/SW) setup, design tokens, `<SimulatedBadge/>`, `<AiOffBanner/>`, `<ClaimLabel type="allegation|advocate_claim|finding"/>`, prototype footer.
-- A typed API client generated from OpenAPI.
+### A7. Shared UI workspace (`@hakili/shared`) & 4 independent portal apps
+- `frontends/` npm workspace with 4 independent Vite + React + TS + Tailwind apps (`workbench:5173`, `mwananchi:5174`, `oversight:5175`, `advocate:5176`) plus `@hakili/shared` and `@hakili/legal-widgets`.
+- Flat, high-contrast utilitarian style with very slightly rounded (`4px`) card/button corners, zero gradients, zero glowing pills.
+- EN/SW i18n, `<SimulatedBadge/>`, `<AiOffBanner/>`, `<ClaimLabel type="allegation|advocate_claim|finding"/>`, `<CharterClockBadge/>`, `<StatusTag/>`, and prototype footer.
 
 ### A8. Stage-snapshot seed
 Amina's case at every stage (see README), plus demo users, 2 officers (one with a conflict at the advocate's firm), 1 advocate and ~10 background cases.
