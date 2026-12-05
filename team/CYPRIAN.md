@@ -46,7 +46,7 @@ Judging rubric, team size (form says 4 and 5; confirm 3 is OK), eligibility, sub
 - Have a legal mentor check the statutory references if possible.
 
 ### A2. Hybrid retrieval & Super Agent (`ai/legal/` + `LegalAdvocateSuperAgent`)
-- BM25 (catches "section 53") + embeddings (`gateway.embed()` via OpenAI/local fallback) + a reranker, synthesized through OpenAI / Gemini (`gateway.complete()`) and `ai/super_agents/legal_agent.py`.
+- BM25 (catches "section 53") + embeddings (`gateway.embed()` via OpenAI/local fallback, stored in MongoDB Atlas Vector Search or in-memory index) + a reranker, synthesized through OpenAI / Gemini (`gateway.complete()`) and `ai/super_agents/legal_agent.py`.
 - `ask(question, case_context) -> {answer, citations[{act, section, quote}], abstained}`.
 
 ### A3. Citation validator (never cut)

@@ -22,13 +22,13 @@ Build the foundation everyone else stands on, and own the **Officer Workbench**,
 
 ### A1. Repo and infrastructure
 - Monorepo layout as listed in [README.md](README.md#folder-ownership).
-- `docker-compose.yml`: PostgreSQL + pgvector, MinIO, Redis + worker (RQ/Arq), FastAPI, Vite frontend.
+- `docker-compose.yml`: MongoDB Atlas (`MONGODB_URI`, plus optional `local-mongo` profile), MinIO, Redis + worker, FastAPI, 4 independent Vite frontends.
 - `make up`, `make seed`, `make reset`, `make test`.
 - `POST /api/admin/reset-seed` (demo reset button).
 
-### A2. Data model (SQLAlchemy + Alembic)
-All 19 entities from the plan. Rules:
-- Money = `Numeric(14,2)` + `currency` column. Never floats.
+### A2. Data model (MongoDB Atlas via PyMongo)
+All 19 entities from the plan stored as MongoDB collections (`ensure_indexes()` in `backend/app/core/db.py`, with automatic `mongomock` fallback for offline unit tests). Rules:
+- Money = exact 2-decimal `Decimal` string (`to_money_str`) + `currency` field. Never floats.
 - `timestamptz` everywhere. Uncertain dates get an explicit `date_precision` field.
 - Duplicates are **linked** (`duplicate_of_id`), never merged.
 - `Evidence`: `sha256`, `storage_key`, `mime`, `uploaded_by`, `provenance`, `quarantined`.
@@ -116,8 +116,8 @@ Amina's case at every stage (see README), plus demo users, 2 officers (one with 
 
 ### B6. Accountability in the workbench
 - Every open case must have `owner`, `next_action`, `blocker`. The workbench forces the officer to set them and shows them on every case.
-- Charter clocks: file opening **7 days**, preliminary inquiry **30 days**, forward to Tribunal **90 days**, labelled *service-charter target* (not statutory). Shown per case in the workbench; the start/due dates are stored in core tables.
-- You do **not** build the Oversight View's endpoints or screens. Moses builds both by querying core tables read-only and calling `verify_audit_chain()`.
+- Charter clocks: file opening **7 days**, preliminary inquiry **30 days**, forward to Tribunal **90 days**, labelled *service-charter target* (not statutory). Shown per case in the workbench; the start/due dates are stored in core `cases` documents.
+- You do **not** build the Oversight View's endpoints or screens. Moses builds both by querying core MongoDB collections read-only and calling `verify_audit_chain()`.
 
 ### B7. Mounting Cyprian's widgets
 - Add a slot in the Case Portrait for `<LegalAssistantPanel caseId/>` and `<LetterPanel caseId/>`. Cyprian owns the code; you only mount them.
@@ -125,14 +125,14 @@ Amina's case at every stage (see README), plus demo users, 2 officers (one with 
 ---
 
 ## Part C — Integration, hardening, delivery (M6–M7)
-- Merge Alembic heads at each checkpoint, then run the full journey on a fresh seed.
+- Verify MongoDB Atlas indexes and run the full journey on a fresh seed at each checkpoint.
 - Pytest security suite: 0 unauthorised transitions, 0 cross-case reads, AI cannot change status, injection PDF ignored, audit tamper detected, full manual flow with `AI_ENABLED=false`.
 - README run instructions; someone outside the team runs it from scratch.
 
 ## Interfaces you provide to others
 | To | What |
 | :--- | :--- |
-| Moses | `create_case`, `add_evidence`, `create_suggestion`, LSK + Notify adapters, read-only access to core tables, `verify_audit_chain()` |
+| Moses | `create_case`, `add_evidence`, `create_suggestion`, LSK + Notify adapters, read-only access to core MongoDB collections, `verify_audit_chain()` |
 | Cyprian | `record_event`, `transition`, `Communication` + `AdvocateResponse` models, advocate-scoped auth, widget slots, AI gateway |
 
 ## What you depend on

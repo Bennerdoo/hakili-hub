@@ -71,7 +71,7 @@ infra/  docker-compose.yml        -> Benard
 
 1. **Stage-snapshot seed.** `make seed` creates Amina's case at *Received*, *Under review*, *Awaiting advocate response*, *Response received*, *IHADR settlement (2 paid, 1 missed)* and *Referred*. Each person builds their portal against the stage they need, without waiting for upstream portals.
 2. **Stay in your own folders.** Only touch someone else's folder with their OK.
-3. **Separate database files.** Each portal keeps its own models file and migration branch. Benard merges Alembic heads at each checkpoint.
+3. **Separate MongoDB collections & indexes.** Each portal keeps its own Pydantic schemas and portal-owned collections in MongoDB Atlas (`ensure_indexes()` in core). No SQL migrations or schema lockups.
 4. **AI-off fallback.** Every screen works with `AI_ENABLED=false`. AI arrives late without blocking UI.
 5. **Shared fixture pack.** Cyprian commits `data/fixtures/hero_case/` on Day 1. Everyone tests against the same files.
 

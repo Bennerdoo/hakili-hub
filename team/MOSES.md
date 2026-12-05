@@ -63,7 +63,7 @@ Own the **front door** and the **control tower** of Hakili-hub, end to end:
 
 ## Part B — Oversight View (end to end)
 
-Read-only for `leadership` and `auditor` roles. **You build both the screens and every endpoint behind them** in `backend/app/portals/oversight/` (e.g. `/api/oversight/blockers`, `/clocks`, `/stats/quarterly`, `/audit/verify`), by querying core tables read-only and calling core `verify_audit_chain()`. You don't wait on anyone for oversight APIs.
+Read-only for `leadership` and `auditor` roles. **You build both the screens and every endpoint behind them** in `backend/app/portals/oversight/` (e.g. `/api/oversight/blockers`, `/clocks`, `/stats/quarterly`, `/audit/verify`), by querying core MongoDB collections read-only (`get_db()`) and calling core `verify_audit_chain()`. You don't wait on anyone for oversight APIs.
 
 - **Blockers board:** every open case with owner, next action and blocker; highlight any missing (target: 100% complete).
 - **Case ages and charter clocks:** 7 / 30 / 90-day targets, each labelled *service-charter target, not statutory limit*; overdue highlighted.
@@ -83,7 +83,7 @@ Read-only for `leadership` and `auditor` roles. **You build both the screens and
 ## Interfaces you use
 | From | What |
 | :--- | :--- |
-| Benard (core only) | `create_case`, `add_evidence`, `LSKAdapter`, `NotifyAdapter`, read-only core tables, `verify_audit_chain()`, UI kit |
+| Benard (core only) | `create_case`, `add_evidence`, `LSKAdapter`, `NotifyAdapter`, read-only core MongoDB collections, `verify_audit_chain()`, UI kit |
 | Cyprian | Hero voice note + receipts (fixtures), `validate_citations()`, judge complaint + AI-written complaint fixtures |
 
 ## What you provide

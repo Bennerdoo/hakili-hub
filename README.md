@@ -5,9 +5,9 @@
 ## Architecture & Team Ownership
 See [team/README.md](team/README.md) for the vertical-slice split between **Benard** (Shared Core + Officer Workbench), **Moses** (Mwananchi Portal + Oversight View), and **Cyprian** (Advocate Portal + Legal Assistant + Benchmark & Pitch).
 
-## Quick Start (Local — Windows / macOS / Linux, Zero External Services)
+## Quick Start (Local — Windows / macOS / Linux)
 
-By default, Hakili-hub runs locally using SQLite (`backend/hakili_hub.db`) and local immutable evidence storage (`backend/storage/`).
+Hakili-hub uses **MongoDB Atlas** (`pymongo` with `ServerApi("1")` + TLS) and local immutable evidence storage (`backend/storage/`). Set `MONGODB_URI` in `.env` to your Atlas cluster string (`mongodb+srv://...`); if `MONGODB_URI` is left blank during offline testing, the backend automatically uses an in-memory `mongomock` fallback and auto-seeds on startup.
 
 ### AI Providers (MsingiAI Voice + OpenAI & Gemini LLMs)
 Copy `.env.example` to `.env` and add keys when ready:
@@ -22,7 +22,6 @@ python -m venv .venv
 .\.venv\Scripts\activate      # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 set PYTHONPATH=..;.           # macOS/Linux: export PYTHONPATH=..:.
-alembic upgrade head
 python -m app.core.seed --reset
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
@@ -52,11 +51,12 @@ Use the header **Active User** switcher to test roles:
 - `counsel2` (Investigating Counsel): Case Portrait, Evidence & Extraction click-to-source, Funds Reconciliation (`HKH-2026-0002` -> KES 550,000 unexplained), IHADR settlement & ADT referral bundle (`HKH-2026-0005`).
 - Header controls include **EN / SW**, **AI: ON / OFF** fallback toggle, and **Reset Demo Seed**.
 
-## Quick Start (Docker Compose — PostgreSQL + pgvector, MinIO, Redis)
+## Quick Start (Docker Compose — MongoDB Atlas + MinIO + Redis)
 ```bash
-cp .env.example .env
+cp .env.example .env   # set MONGODB_URI=mongodb+srv://...
 docker compose up --build
 ```
+*(To run a local Mongo container instead of Atlas, use `docker compose --profile local-mongo up --build`.)*
 - Backend API & Swagger: `http://localhost:8000/docs`
 - Independent Portal Apps: Workbench `:5173`, Mwananchi `:5174`, Oversight `:5175`, Advocate `:5176`
 - MinIO Console: `http://localhost:9001` (`minioadmin` / `minioadmin`)
