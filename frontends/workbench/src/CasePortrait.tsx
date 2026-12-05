@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from "react";
-import { apiFetch, fetchAuthorizedBlobUrl } from "../../shell/api";
-import { useAuth } from "../../shell/auth";
-import { CharterClock, CharterClockBadge } from "../../ui/CharterClockBadge";
-import { ClaimLabel } from "../../ui/ClaimLabel";
-import { SimulatedBadge } from "../../ui/SimulatedBadge";
-import { StatusTag } from "../../ui/StatusTag";
-import { LegalAssistantPanel } from "../../widgets/legal/LegalAssistantPanel";
-import { LetterPanel } from "../../widgets/legal/LetterPanel";
+import { LegalAssistantPanel, LetterPanel } from "@hakili/legal-widgets";
+import {
+  apiFetch,
+  CharterClock,
+  CharterClockBadge,
+  ClaimLabel,
+  fetchAuthorizedBlobUrl,
+  SimulatedBadge,
+  StatusTag,
+  useAuth,
+} from "@hakili/shared";
 import { DocumentViewer } from "./DocumentViewer";
 
 interface CasePortraitPayload {
@@ -156,13 +159,11 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Accountability & transition state
   const [nextAction, setNextAction] = useState("");
   const [blocker, setBlocker] = useState("");
   const [toStatus, setToStatus] = useState("");
   const [transReason, setTransReason] = useState("");
 
-  // Source viewer selection
   const [viewerTarget, setViewerTarget] = useState<{
     evidenceId: string;
     filename: string;
@@ -172,13 +173,11 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
     label: string;
   } | null>(null);
 
-  // Manual financial entry form (AI-off fallback)
   const [manualType, setManualType] = useState("received");
   const [manualAmount, setManualAmount] = useState("");
   const [manualRef, setManualRef] = useState("");
   const [manualDesc, setManualDesc] = useState("");
 
-  // Referral draft editors
   const [chronologyDraft, setChronologyDraft] = useState("");
   const [summaryDraft, setSummaryDraft] = useState("");
   const [s106bDraft, setS106bDraft] = useState("");
@@ -225,10 +224,10 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
   if (error && !data) {
     return (
       <div className="space-y-3">
-        <button type="button" onClick={onBack} className="border border-line bg-white px-3 py-1 text-xs">
+        <button type="button" onClick={onBack} className="rounded border border-line bg-white px-3 py-1 text-xs">
           Back to Queue
         </button>
-        <div className="border border-red-700 bg-red-50 p-4 text-sm text-red-900">{error}</div>
+        <div className="rounded border border-red-700 bg-red-50 p-4 text-sm text-red-900">{error}</div>
       </div>
     );
   }
@@ -492,10 +491,10 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border border-line bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-white p-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={onBack} className="border border-line px-2 py-0.5 text-xs hover:bg-gray-50">
+            <button type="button" onClick={onBack} className="rounded border border-line px-2 py-0.5 text-xs hover:bg-gray-50">
               Back to Queue
             </button>
             <span className="font-mono text-base font-bold text-navy">{c.reference_no}</span>
@@ -514,25 +513,25 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
       </div>
 
       {error && (
-        <div className="border border-red-700 bg-red-50 p-3 text-sm text-red-900" role="alert">
+        <div className="rounded border border-red-700 bg-red-50 p-3 text-sm text-red-900" role="alert">
           {error}
         </div>
       )}
       {notice && (
-        <div className="border border-emerald-700 bg-emerald-50 p-3 text-sm text-emerald-900">
+        <div className="rounded border border-emerald-700 bg-emerald-50 p-3 text-sm text-emerald-900">
           {notice}
         </div>
       )}
 
       {/* Accountability & Manual Transition Bar */}
-      <div className="grid gap-3 border border-line bg-white p-3 md:grid-cols-2">
+      <div className="grid gap-3 rounded border border-line bg-white p-3 md:grid-cols-2">
         <form onSubmit={handleSaveAccountability} className="flex flex-wrap items-end gap-2 text-xs">
           <div className="min-w-[160px] flex-1">
             <label className="block font-medium text-muted">Next Action (Required)</label>
             <input
               value={nextAction}
               onChange={(e) => setNextAction(e.target.value)}
-              className="mt-0.5 w-full border border-line px-2 py-1 text-ink"
+              className="mt-0.5 w-full rounded border border-line px-2 py-1 text-ink"
               required
             />
           </div>
@@ -541,10 +540,10 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
             <input
               value={blocker}
               onChange={(e) => setBlocker(e.target.value)}
-              className="mt-0.5 w-full border border-line px-2 py-1 text-ink"
+              className="mt-0.5 w-full rounded border border-line px-2 py-1 text-ink"
             />
           </div>
-          <button type="submit" className="border border-navy bg-navy px-3 py-1 font-medium text-white">
+          <button type="submit" className="rounded border border-navy bg-navy px-3 py-1 font-medium text-white">
             Save Owner/Blocker
           </button>
         </form>
@@ -555,7 +554,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
             <select
               value={toStatus}
               onChange={(e) => setToStatus(e.target.value)}
-              className="mt-0.5 w-full border border-line bg-white px-2 py-1 text-ink"
+              className="mt-0.5 w-full rounded border border-line bg-white px-2 py-1 text-ink"
               disabled={data.allowed_next_statuses.length === 0}
             >
               {data.allowed_next_statuses.length === 0 ? (
@@ -575,13 +574,13 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
               value={transReason}
               onChange={(e) => setTransReason(e.target.value)}
               placeholder="Required on most edges"
-              className="mt-0.5 w-full border border-line px-2 py-1 text-ink"
+              className="mt-0.5 w-full rounded border border-line px-2 py-1 text-ink"
             />
           </div>
           <button
             type="submit"
             disabled={data.allowed_next_statuses.length === 0}
-            className="border border-line bg-white px-3 py-1 font-medium text-ink hover:bg-gray-50 disabled:opacity-40"
+            className="rounded border border-line bg-white px-3 py-1 font-medium text-ink hover:bg-gray-50 disabled:opacity-40"
           >
             Apply Transition
           </button>
@@ -595,7 +594,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
             key={t.key}
             type="button"
             onClick={() => setTab(t.key)}
-            className={`border border-b-0 px-4 py-2 text-xs font-semibold ${
+            className={`rounded-t border border-b-0 px-4 py-2 text-xs font-semibold ${
               tab === t.key ? "border-line bg-white text-navy" : "border-transparent bg-gray-100 text-muted"
             }`}
           >
@@ -608,12 +607,11 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
       {tab === "overview" && (
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">
-            {/* Parties */}
-            <section className="border border-line bg-white p-4">
+            <section className="rounded border border-line bg-white p-4">
               <h2 className="text-sm font-bold text-ink">Parties</h2>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 {c.parties.map((p) => (
-                  <div key={p.id} className="border border-line p-2.5 text-xs">
+                  <div key={p.id} className="rounded border border-line p-2.5 text-xs">
                     <div className="font-semibold uppercase text-muted">{p.role.replace(/_/g, " ")}</div>
                     <div className="mt-0.5 text-sm font-medium text-ink">{p.name}</div>
                     {p.admission_no && <div className="font-mono text-muted">LSK: {p.admission_no}</div>}
@@ -623,8 +621,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
               </div>
             </section>
 
-            {/* Evidence Matrix */}
-            <section className="border border-line bg-white p-4">
+            <section className="rounded border border-line bg-white p-4">
               <h2 className="text-sm font-bold text-ink">Evidence Matrix (Allegation vs Available vs Missing)</h2>
               <table className="mt-2 w-full border-collapse text-left text-xs">
                 <thead>
@@ -653,8 +650,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
               </table>
             </section>
 
-            {/* Timeline */}
-            <section className="border border-line bg-white p-4">
+            <section className="rounded border border-line bg-white p-4">
               <h2 className="text-sm font-bold text-ink">Source-Linked Case Timeline</h2>
               <ul className="mt-2 divide-y divide-line text-xs">
                 {data.events.map((ev) => (
@@ -670,14 +666,12 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
               </ul>
             </section>
 
-            {/* Cyprian's Mounted Widget Slots */}
             <LegalAssistantPanel caseId={c.id} />
             <LetterPanel caseId={c.id} />
           </div>
 
           <div className="space-y-4">
-            {/* Officer-Only Related Matters */}
-            <section className="border border-line bg-white p-4">
+            <section className="rounded border border-line bg-white p-4">
               <h2 className="text-sm font-bold text-ink">Related Matters (Officer Only)</h2>
               <p className="mt-1 text-[11px] text-muted">{related?.officer_only_notice}</p>
 
@@ -685,7 +679,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
                 <div className="font-semibold text-ink">Pending Allegations (Not Findings)</div>
                 {related?.pending_matters.length ? (
                   related.pending_matters.map((m) => (
-                    <div key={m.case_id} className="border border-amber-400 bg-amber-50 p-2">
+                    <div key={m.case_id} className="rounded border border-amber-400 bg-amber-50 p-2">
                       <div className="font-mono font-semibold">{m.reference_no}</div>
                       <div>{m.title}</div>
                       <div className="text-[11px] text-amber-900">{m.matter_label}</div>
@@ -698,7 +692,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
                 <div className="pt-2 font-semibold text-ink">Determined Matters</div>
                 {related?.determined_matters.length ? (
                   related.determined_matters.map((m) => (
-                    <div key={m.case_id} className="border border-line bg-gray-50 p-2">
+                    <div key={m.case_id} className="rounded border border-line bg-gray-50 p-2">
                       <div className="font-mono font-semibold">{m.reference_no}</div>
                       <div>{m.title}</div>
                       <div className="text-[11px] text-muted">{m.matter_label}</div>
@@ -710,8 +704,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
               </div>
             </section>
 
-            {/* Case Super Agent + AI Proposals */}
-            <section className="border border-line bg-white p-4">
+            <section className="rounded border border-line bg-white p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-bold text-ink">Bounded Super Agent &amp; Proposals</h2>
@@ -724,7 +717,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
                     type="button"
                     disabled={!aiEnabled}
                     onClick={handleRunSuperAgent}
-                    className="border border-navy bg-navy px-2.5 py-1 text-xs font-medium text-white disabled:opacity-40"
+                    className="rounded border border-navy bg-navy px-2.5 py-1 text-xs font-medium text-white disabled:opacity-40"
                   >
                     Run Super Agent
                   </button>
@@ -732,7 +725,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
                     type="button"
                     disabled={!aiEnabled}
                     onClick={handleRunTriage}
-                    className="border border-line bg-white px-2 py-1 text-xs text-ink disabled:opacity-40"
+                    className="rounded border border-line bg-white px-2 py-1 text-xs text-ink disabled:opacity-40"
                   >
                     Run Triage
                   </button>
@@ -747,7 +740,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
                     trace?: { step: string; provider: string; summary: string }[];
                   };
                   return (
-                    <div key={s.id} className="border border-line p-2.5">
+                    <div key={s.id} className="rounded border border-line p-2.5">
                       <div className="flex justify-between font-semibold">
                         <span>{s.kind}</span>
                         <span className="uppercase text-muted">{s.status}</span>
@@ -783,21 +776,21 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
                           <button
                             type="button"
                             onClick={() => handleDecideSuggestion(s.id, "accepted")}
-                            className="border border-emerald-700 bg-emerald-50 px-2 py-0.5 text-emerald-900"
+                            className="rounded border border-emerald-700 bg-emerald-50 px-2 py-0.5 text-emerald-900"
                           >
                             Accept
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDecideSuggestion(s.id, "overridden")}
-                            className="border border-amber-700 bg-amber-50 px-2 py-0.5 text-amber-900"
+                            className="rounded border border-amber-700 bg-amber-50 px-2 py-0.5 text-amber-900"
                           >
                             Override
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDecideSuggestion(s.id, "rejected")}
-                            className="border border-red-700 bg-red-50 px-2 py-0.5 text-red-900"
+                            className="rounded border border-red-700 bg-red-50 px-2 py-0.5 text-red-900"
                           >
                             Reject
                           </button>
@@ -817,10 +810,10 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
       {tab === "evidence" && (
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="space-y-4">
-            <section className="border border-line bg-white p-4">
+            <section className="rounded border border-line bg-white p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-ink">Immutable Evidence Vault</h2>
-                <label className="cursor-pointer border border-navy bg-navy px-3 py-1 text-xs font-medium text-white">
+                <label className="cursor-pointer rounded border border-navy bg-navy px-3 py-1 text-xs font-medium text-white">
                   Upload PDF / Evidence
                   <input type="file" className="hidden" onChange={handleUploadEvidence} />
                 </label>
@@ -837,7 +830,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
                         {ev.filename}
                       </button>
                       {ev.quarantined ? (
-                        <span className="border border-red-700 bg-red-50 px-1.5 py-0.5 font-semibold text-red-900">
+                        <span className="rounded border border-red-700 bg-red-50 px-1.5 py-0.5 font-semibold text-red-900">
                           QUARANTINED
                         </span>
                       ) : (
@@ -846,7 +839,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
                     </div>
                     <div className="mt-0.5 font-mono text-[11px] text-muted">SHA-256: {ev.sha256}</div>
                     {ev.quarantine_reason && (
-                      <div className="mt-1 border border-red-400 bg-red-50 p-1.5 text-red-900">
+                      <div className="mt-1 rounded border border-red-400 bg-red-50 p-1.5 text-red-900">
                         {ev.quarantine_reason}
                       </div>
                     )}
@@ -855,7 +848,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
               </ul>
             </section>
 
-            <section className="border border-line bg-white p-4">
+            <section className="rounded border border-line bg-white p-4">
               <h2 className="text-sm font-bold text-ink">Extracted Facts (Officer Review)</h2>
               <table className="mt-2 w-full border-collapse text-left text-xs">
                 <thead>
@@ -887,21 +880,21 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
                         <button
                           type="button"
                           onClick={() => handleReviewFact(f.id, "accepted")}
-                          className="border border-emerald-700 px-1.5 py-0.5 text-emerald-900"
+                          className="rounded border border-emerald-700 px-1.5 py-0.5 text-emerald-900"
                         >
                           Accept
                         </button>
                         <button
                           type="button"
                           onClick={() => handleReviewFact(f.id, "corrected")}
-                          className="border border-amber-700 px-1.5 py-0.5 text-amber-900"
+                          className="rounded border border-amber-700 px-1.5 py-0.5 text-amber-900"
                         >
                           Correct
                         </button>
                         <button
                           type="button"
                           onClick={() => handleReviewFact(f.id, "rejected")}
-                          className="border border-red-700 px-1.5 py-0.5 text-red-900"
+                          className="rounded border border-red-700 px-1.5 py-0.5 text-red-900"
                         >
                           Reject
                         </button>
@@ -924,7 +917,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
                 highlightLabel={viewerTarget.label}
               />
             ) : (
-              <div className="border border-line bg-white p-8 text-center text-xs text-muted">
+              <div className="rounded border border-line bg-white p-8 text-center text-xs text-muted">
                 Select any evidence document or fact to inspect its source page.
               </div>
             )}
@@ -936,30 +929,30 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
       {tab === "reconciliation" && (
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="space-y-4">
-            <div className="border border-amber-700 bg-amber-50 p-3 text-xs font-medium text-amber-950">
+            <div className="rounded border border-amber-700 bg-amber-50 p-3 text-xs font-medium text-amber-950">
               Caveat: {data.reconciliation.caveat}
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="border border-line bg-white p-3">
+              <div className="rounded border border-line bg-white p-3">
                 <div className="text-[11px] uppercase text-muted">Received</div>
                 <div className="mt-1 font-mono text-base font-bold tabular-nums text-ink">
                   KES {Number(data.reconciliation.received).toLocaleString("en-KE", { minimumFractionDigits: 2 })}
                 </div>
               </div>
-              <div className="border border-line bg-white p-3">
+              <div className="rounded border border-line bg-white p-3">
                 <div className="text-[11px] uppercase text-muted">Paid to Client</div>
                 <div className="mt-1 font-mono text-base font-bold tabular-nums text-ink">
                   KES {Number(data.reconciliation.paid_to_client).toLocaleString("en-KE", { minimumFractionDigits: 2 })}
                 </div>
               </div>
-              <div className="border border-line bg-white p-3">
+              <div className="rounded border border-line bg-white p-3">
                 <div className="text-[11px] uppercase text-muted">Documented Fees</div>
                 <div className="mt-1 font-mono text-base font-bold tabular-nums text-ink">
                   KES {Number(data.reconciliation.documented_fees).toLocaleString("en-KE", { minimumFractionDigits: 2 })}
                 </div>
               </div>
-              <div className="border border-red-700 bg-red-50 p-3">
+              <div className="rounded border border-red-700 bg-red-50 p-3">
                 <div className="text-[11px] uppercase text-red-900">Unexplained</div>
                 <div className="mt-1 font-mono text-base font-bold tabular-nums text-red-900">
                   KES{" "}
@@ -971,7 +964,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
             </div>
 
             {data.reconciliation.deduplicated_references.length > 0 && (
-              <div className="border border-line bg-white p-3 text-xs text-muted">
+              <div className="rounded border border-line bg-white p-3 text-xs text-muted">
                 Deduplicated receipt references excluded from double-counting:{" "}
                 <span className="font-mono font-semibold text-ink">
                   {data.reconciliation.deduplicated_references.join(", ")}
@@ -979,7 +972,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
               </div>
             )}
 
-            <section className="border border-line bg-white p-4">
+            <section className="rounded border border-line bg-white p-4">
               <h2 className="text-sm font-bold text-ink">Approved Ledger Entries (Click Figure to Open Source)</h2>
               <table className="mt-2 w-full border-collapse text-left text-xs">
                 <thead>
@@ -1016,14 +1009,13 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
               </table>
             </section>
 
-            {/* Manual Entry Fallback (works when AI is OFF) */}
-            <form onSubmit={handleAddManualEntry} className="border border-line bg-white p-4 text-xs">
+            <form onSubmit={handleAddManualEntry} className="rounded border border-line bg-white p-4 text-xs">
               <h3 className="font-bold text-ink">Add Approved Financial Entry Manually (AI-Off Fallback)</h3>
               <div className="mt-2 grid gap-2 sm:grid-cols-4">
                 <select
                   value={manualType}
                   onChange={(e) => setManualType(e.target.value)}
-                  className="border border-line bg-white px-2 py-1"
+                  className="rounded border border-line bg-white px-2 py-1"
                 >
                   <option value="received">received</option>
                   <option value="paid_to_client">paid_to_client</option>
@@ -1033,30 +1025,30 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
                   value={manualAmount}
                   onChange={(e) => setManualAmount(e.target.value)}
                   placeholder="Amount (e.g. 50000.00)"
-                  className="border border-line px-2 py-1"
+                  className="rounded border border-line px-2 py-1"
                   required
                 />
                 <input
                   value={manualRef}
                   onChange={(e) => setManualRef(e.target.value)}
                   placeholder="Ref (optional)"
-                  className="border border-line px-2 py-1"
+                  className="rounded border border-line px-2 py-1"
                 />
                 <input
                   value={manualDesc}
                   onChange={(e) => setManualDesc(e.target.value)}
                   placeholder="Description"
-                  className="border border-line px-2 py-1"
+                  className="rounded border border-line px-2 py-1"
                   required
                 />
               </div>
-              <button type="submit" className="mt-2 border border-navy bg-navy px-3 py-1 font-medium text-white">
+              <button type="submit" className="mt-2 rounded border border-navy bg-navy px-3 py-1 font-medium text-white">
                 Add to Deterministic Ledger
               </button>
             </form>
 
             {data.reconciliation.suggested_questions.length > 0 && (
-              <section className="border border-line bg-white p-4 text-xs">
+              <section className="rounded border border-line bg-white p-4 text-xs">
                 <h3 className="font-bold text-ink">Suggested Questions for Advocate</h3>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-ink">
                   {data.reconciliation.suggested_questions.map((q, i) => (
@@ -1078,7 +1070,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
                 highlightLabel={viewerTarget.label}
               />
             ) : (
-              <div className="border border-line bg-white p-8 text-center text-xs text-muted">
+              <div className="rounded border border-line bg-white p-8 text-center text-xs text-muted">
                 Click any monetary figure in the ledger to open its source page.
               </div>
             )}
@@ -1089,7 +1081,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
       {/* TAB 4: Settlement & Referral */}
       {tab === "settlement" && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <section className="border border-line bg-white p-4 text-xs">
+          <section className="rounded border border-line bg-white p-4 text-xs">
             <h2 className="text-sm font-bold text-ink">IHADR Settlement Compliance Tracker</h2>
             {data.settlement ? (
               <div className="mt-2 space-y-3">
@@ -1139,7 +1131,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
                             <button
                               type="button"
                               onClick={() => handleVerifyPayment(ob.id, ob.amount_due)}
-                              className="border border-emerald-700 px-2 py-0.5 text-emerald-900"
+                              className="rounded border border-emerald-700 px-2 py-0.5 text-emerald-900"
                             >
                               Verify Payment
                             </button>
@@ -1148,7 +1140,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
                             <button
                               type="button"
                               onClick={() => handleMarkMissed(ob.id)}
-                              className="border border-red-700 px-2 py-0.5 text-red-900"
+                              className="rounded border border-red-700 px-2 py-0.5 text-red-900"
                             >
                               Flag Missed
                             </button>
@@ -1164,7 +1156,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
             )}
           </section>
 
-          <section className="space-y-3 border border-line bg-white p-4 text-xs">
+          <section className="space-y-3 rounded border border-line bg-white p-4 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-bold text-ink">Tribunal Referral &amp; Bundle Export</h2>
@@ -1173,7 +1165,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
               <button
                 type="button"
                 onClick={handleGenerateReferralDraft}
-                className="border border-line bg-white px-3 py-1 font-medium text-ink hover:bg-gray-50"
+                className="rounded border border-line bg-white px-3 py-1 font-medium text-ink hover:bg-gray-50"
               >
                 Generate Drafts &amp; s106B
               </button>
@@ -1185,7 +1177,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
                 rows={4}
                 value={chronologyDraft}
                 onChange={(e) => setChronologyDraft(e.target.value)}
-                className="mt-1 w-full border border-line p-2 font-mono text-[11px]"
+                className="mt-1 w-full rounded border border-line p-2 font-mono text-[11px]"
               />
             </div>
 
@@ -1195,14 +1187,14 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
                 rows={5}
                 value={summaryDraft}
                 onChange={(e) => setSummaryDraft(e.target.value)}
-                className="mt-1 w-full border border-line p-2 font-mono text-[11px]"
+                className="mt-1 w-full rounded border border-line p-2 font-mono text-[11px]"
               />
             </div>
 
             {s106bDraft && (
               <div>
                 <label className="block font-medium text-muted">Draft Evidence Act s.106B Certificate</label>
-                <pre className="mt-1 max-h-40 overflow-auto border border-line bg-gray-50 p-2 text-[11px]">
+                <pre className="mt-1 max-h-40 overflow-auto rounded border border-line bg-gray-50 p-2 text-[11px]">
                   {s106bDraft}
                 </pre>
               </div>
@@ -1212,7 +1204,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
               <button
                 type="button"
                 onClick={handleApproveReferral}
-                className="border border-navy bg-navy px-3 py-1.5 font-medium text-white"
+                className="rounded border border-navy bg-navy px-3 py-1.5 font-medium text-white"
               >
                 Approve Referral &amp; Build Bundle
               </button>
@@ -1220,7 +1212,7 @@ export function CasePortrait({ caseId, onBack }: { caseId: string; onBack: () =>
                 <button
                   type="button"
                   onClick={handleDownloadBundle}
-                  className="border border-emerald-700 bg-emerald-50 px-3 py-1.5 font-medium text-emerald-900"
+                  className="rounded border border-emerald-700 bg-emerald-50 px-3 py-1.5 font-medium text-emerald-900"
                 >
                   Download Referral Bundle (.zip)
                 </button>

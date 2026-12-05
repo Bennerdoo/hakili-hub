@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { apiFetch } from "../../shell/api";
-import { useAuth } from "../../shell/auth";
-import { CharterClock, CharterClockBadge } from "../../ui/CharterClockBadge";
-import { SimulatedBadge } from "../../ui/SimulatedBadge";
-import { StatusTag } from "../../ui/StatusTag";
+import {
+  apiFetch,
+  CharterClock,
+  CharterClockBadge,
+  SimulatedBadge,
+  StatusTag,
+  useAuth,
+} from "@hakili/shared";
 
 export interface QueueCase {
   id: string;
@@ -136,7 +139,7 @@ export function RegistryQueue({ onOpenCase }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border border-line bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-line bg-white p-4">
         <div>
           <h1 className="text-lg font-bold text-ink">Officer Workbench — Case Queue</h1>
           <p className="text-xs text-muted">
@@ -151,7 +154,7 @@ export function RegistryQueue({ onOpenCase }: Props) {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="border border-line bg-white px-2 py-1 text-xs text-ink"
+            className="rounded border border-line bg-white px-2 py-1 text-xs text-ink"
           >
             <option value="">All accessible statuses</option>
             <option value="RECEIVED">RECEIVED</option>
@@ -168,18 +171,18 @@ export function RegistryQueue({ onOpenCase }: Props) {
       </div>
 
       {error && (
-        <div className="border border-red-700 bg-red-50 p-3 text-sm text-red-900" role="alert">
+        <div className="rounded border border-red-700 bg-red-50 p-3 text-sm text-red-900" role="alert">
           <strong>Blocked / Error:</strong> {error}
         </div>
       )}
 
       {notice && (
-        <div className="border border-emerald-700 bg-emerald-50 p-3 text-sm text-emerald-900">
+        <div className="rounded border border-emerald-700 bg-emerald-50 p-3 text-sm text-emerald-900">
           {notice}
         </div>
       )}
 
-      <div className="overflow-x-auto border border-line bg-white">
+      <div className="overflow-x-auto rounded border border-line bg-white">
         <table className="w-full border-collapse text-left text-xs">
           <thead>
             <tr className="border-b border-line bg-gray-50 text-muted">
@@ -217,7 +220,7 @@ export function RegistryQueue({ onOpenCase }: Props) {
                   </div>
                   <div className="text-muted">Public: {c.public_status}</div>
                   {c.is_unlicensed_track && (
-                    <div className="border border-amber-700 bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-900">
+                    <div className="rounded border border-amber-700 bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-900">
                       Unlicensed-Practice Track
                     </div>
                   )}
@@ -251,7 +254,7 @@ export function RegistryQueue({ onOpenCase }: Props) {
                   <button
                     type="button"
                     onClick={() => onOpenCase(c.id)}
-                    className="block w-full border border-navy bg-navy px-2.5 py-1 text-center font-medium text-white hover:opacity-90"
+                    className="block w-full rounded border border-navy bg-navy px-2.5 py-1 text-center font-medium text-white hover:opacity-90"
                   >
                     Open Case Portrait
                   </button>
@@ -261,7 +264,7 @@ export function RegistryQueue({ onOpenCase }: Props) {
                       <button
                         type="button"
                         onClick={() => handleLskLookup(c)}
-                        className="flex w-full items-center justify-center gap-1 border border-line bg-white px-2 py-1 text-ink hover:bg-gray-50"
+                        className="flex w-full items-center justify-center gap-1 rounded border border-line bg-white px-2 py-1 text-ink hover:bg-gray-50"
                       >
                         <span>LSK Lookup</span>
                         <SimulatedBadge />
@@ -270,17 +273,17 @@ export function RegistryQueue({ onOpenCase }: Props) {
                       <button
                         type="button"
                         onClick={() => setAssignCaseId(assignCaseId === c.id ? null : c.id)}
-                        className="block w-full border border-line bg-white px-2 py-1 text-ink hover:bg-gray-50"
+                        className="block w-full rounded border border-line bg-white px-2 py-1 text-ink hover:bg-gray-50"
                       >
                         Assign (Conflict Check)
                       </button>
 
                       {assignCaseId === c.id && (
-                        <div className="space-y-1.5 border border-line bg-gray-50 p-2">
+                        <div className="space-y-1.5 rounded border border-line bg-gray-50 p-2">
                           <select
                             value={selectedOfficerId}
                             onChange={(e) => setSelectedOfficerId(e.target.value)}
-                            className="w-full border border-line bg-white px-1.5 py-1 text-xs"
+                            className="w-full rounded border border-line bg-white px-1.5 py-1 text-xs"
                           >
                             {officers.map((o) => (
                               <option key={o.id} value={o.id}>
@@ -291,7 +294,7 @@ export function RegistryQueue({ onOpenCase }: Props) {
                           <button
                             type="button"
                             onClick={() => handleAssign(c.id)}
-                            className="w-full border border-navy bg-navy px-2 py-1 text-white"
+                            className="w-full rounded border border-navy bg-navy px-2 py-1 text-white"
                           >
                             Confirm Assignment
                           </button>
@@ -304,7 +307,7 @@ export function RegistryQueue({ onOpenCase }: Props) {
                           onChange={(e) =>
                             setDupTargetByCase((prev) => ({ ...prev, [c.id]: e.target.value }))
                           }
-                          className="w-28 border border-line bg-white px-1 py-0.5 text-[11px]"
+                          className="w-28 rounded border border-line bg-white px-1 py-0.5 text-[11px]"
                         >
                           <option value="">Link dup...</option>
                           {cases
@@ -318,7 +321,7 @@ export function RegistryQueue({ onOpenCase }: Props) {
                         <button
                           type="button"
                           onClick={() => handleLinkDuplicate(c.id)}
-                          className="border border-line bg-white px-1.5 py-0.5 text-[11px]"
+                          className="rounded border border-line bg-white px-1.5 py-0.5 text-[11px]"
                         >
                           Link
                         </button>

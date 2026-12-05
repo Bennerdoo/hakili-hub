@@ -1,14 +1,16 @@
 {
-  "name": "hakili-hub-frontend",
+  "name": "workbench",
   "private": true,
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --port 5173",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview --port 5173"
   },
   "dependencies": {
+    "@hakili/legal-widgets": "*",
+    "@hakili/shared": "*",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

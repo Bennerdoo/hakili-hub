@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { fetchAuthorizedBlobUrl } from "../../shell/api";
+import { fetchAuthorizedBlobUrl } from "@hakili/shared";
 
 interface Props {
   evidenceId: string;
@@ -54,7 +54,7 @@ export function DocumentViewer({
   const showBox = bbox && bbox.length === 4 && currentPage === page;
 
   return (
-    <div className="border border-line bg-white p-3">
+    <div className="rounded border border-line bg-white p-3">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2 text-xs">
         <div>
           <span className="font-semibold text-ink">{filename}</span>
@@ -65,7 +65,7 @@ export function DocumentViewer({
             type="button"
             disabled={currentPage <= 1}
             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-            className="border border-line px-2 py-0.5 disabled:opacity-40"
+            className="rounded border border-line px-2 py-0.5 disabled:opacity-40"
           >
             Prev
           </button>
@@ -76,7 +76,7 @@ export function DocumentViewer({
             type="button"
             disabled={currentPage >= pageCount}
             onClick={() => setCurrentPage((p) => Math.min(pageCount, p + 1))}
-            className="border border-line px-2 py-0.5 disabled:opacity-40"
+            className="rounded border border-line px-2 py-0.5 disabled:opacity-40"
           >
             Next
           </button>
@@ -87,8 +87,8 @@ export function DocumentViewer({
       {!error && !imgUrl && <p className="py-12 text-center text-xs text-muted">Loading page preview...</p>}
 
       {imgUrl && (
-        <div className="relative inline-block w-full border border-line bg-gray-100">
-          <img src={imgUrl} alt={`${filename} page ${currentPage}`} className="block w-full" />
+        <div className="relative inline-block w-full rounded border border-line bg-gray-100">
+          <img src={imgUrl} alt={`${filename} page ${currentPage}`} className="block w-full rounded" />
           {showBox && (
             <div
               style={{
@@ -97,7 +97,7 @@ export function DocumentViewer({
                 width: `${Math.max(0.04, bbox[2] - bbox[0]) * 100}%`,
                 height: `${Math.max(0.025, bbox[3] - bbox[1]) * 100}%`,
               }}
-              className="pointer-events-none absolute border-2 border-amber-600 bg-amber-300/25"
+              className="pointer-events-none absolute rounded-sm border-2 border-amber-600 bg-amber-300/25"
               title="Anchored source region"
             />
           )}
